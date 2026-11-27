@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0A0A0B">
+<title>Glow</title>
+<style>
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root {
+        --bg-primary: #0A0A0B; --bg-secondary: #141415; --bg-tertiary: #1e1e20;
+        --text-primary: #ffffff; --text-secondary: #a0a0a0; --text-muted: #666666;
+        --accent: #00ff88; --border: #1e1e20;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; padding-bottom: 90px; overflow-x: hidden; }
+        .header { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg-primary); z-index: 10; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+        .header-date { font-size: 13px; color: var(--text-muted); }
+        .tabs { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-primary); border-top: 1px solid var(--border); padding: 8px 0 12px; z-index: 100; }
+        .tab { flex: 1; text-align: center; padding: 6px 4px; cursor: pointer; color: var(--text-muted); font-size: 10px; transition: color 0.2s; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .tab.active { color: var(--accent); }
+        .tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .view { display: none; padding: 20px; animation: fadeIn 0.2s; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.calendar-header h2 { font-size: 20px; font-weight: 600; }
+.calendar-nav { display: flex; gap: 8px; }
+.calendar-nav button { background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-primary); width: 36px; height: 36px; border-radius: 10px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 20px; }
+.calendar-day-header { text-align: center; font-size: 11px; color: var(--text-muted); padding: 8px 0; font-weight: 500; }
+.calendar-day { aspect-ratio: 1; background: var(--bg-secondary); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; transition: all 0.15s; border: 1px solid transparent; }
+.calendar-day:hover { background: var(--bg-tertiary); }
+.calendar-day .day-number { font-size: 13px; font-weight: 500; }
+.calendar-day .activity-dots { display: flex; gap: 2px; margin-top: 3px; }
+.activity-dot { width: 4px; height: 4px; border-radius: 50%; }
+.calendar-day.today { border-color: var(--accent); }
+.calendar-day.empty { background: transparent; cursor: default; }
+.search-bar { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+.search-bar input { flex: 1; background: none; border: none; color: var(--text-primary); font-size: 15px; outline: none; }
+.search-bar svg { width: 18px; height: 18px; stroke: var(--text-muted); fill: none; stroke-width: 2; }
+.filter-chips { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+.filter-chip { background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-secondary); padding: 6px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+.filter-chip.active { background: var(--accent); color: var(--bg-primary); border-color: var(--accent); font-weight: 600; }
+.notes-list { display: flex; flex-direction: column; gap: 10px; }
+.note-item { background: var(--bg-secondary); border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: all 0.15s; border-left: 3px solid var(--accent); }
+.note-item:hover { background: var(--bg-tertiary); }
+.note-item .note-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.note-item .note-type { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.note-item .note-date { font-size: 11px; color: var(--text-muted); }
+.note-item .note-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.note-item .note-preview { font-size: 13px; color: var(--text-secondary); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dashboard-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+.summary-card { background: var(--bg-secondary); border-radius: 12px; padding: 14px; }
+.summary-label { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+.summary-value { font-size: 24px; font-weight: 700; font-family: 'SF Mono', Monaco, monospace; color: var(--accent); }
+.day-header { margin-bottom: 20px; }
+.day-header h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.day-header p { color: var(--text-secondary); font-size: 13px; }
+.timeline { position: relative; padding-left: 24px; }
+.timeline::before { content: ''; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 1px; background: var(--border); }
+.timeline-item { position: relative; margin-bottom: 16px; background: var(--bg-secondary); border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: all 0.15s; }
+.timeline-item:hover { background: var(--bg-tertiary); }
+.timeline-item::before { content: ''; position: absolute; left: -22px; top: 18px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-primary); }
+.timeline-item .entry-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.timeline-item .entry-type { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.timeline-item .entry-time { font-size: 12px; color: var(--text-muted); font-family: 'SF Mono', Monaco, monospace; }
+.timeline-item .entry-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.timeline-item .entry-details { font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
+.add-entry-btn { width: 100%; background: var(--bg-secondary); border: 1px dashed var(--border); border-radius: 12px; padding: 14px; cursor: pointer; color: var(--text-secondary); font-size: 14px; margin-bottom: 20px; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.add-entry-btn:hover { border-color: var(--accent); color: var(--accent); }
+.stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+.stat-card { background: var(--bg-secondary); border-radius: 12px; padding: 14px; }
+.stat-label { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-value { font-size: 28px; font-weight: 700; font-family: 'SF Mono', Monaco, monospace; color: var(--accent); }
+.chart-section { background: var(--bg-secondary); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.chart-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+.chart-subtitle { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+.bar-chart { display: flex; align-items: flex-end; justify-content: space-between; height: 120px; gap: 8px; padding-top: 10px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.bar { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; transition: height 0.3s; }
+.bar-label { font-size: 10px; color: var(--text-muted); }
+.bar-value { font-size: 10px; color: var(--text-secondary); font-family: 'SF Mono', Monaco, monospace; }
+.type-bars { display: flex; flex-direction: column; gap: 12px; }
+.type-bar-row { display: flex; flex-direction: column; gap: 6px; }
+.type-bar-header { display: flex; justify-content: space-between; font-size: 12px; }
+.type-bar-name { color: var(--text-secondary); }
+.type-bar-count { color: var(--text-muted); font-family: 'SF Mono', Monaco, monospace; }
+.type-bar-track { height: 6px; background: var(--bg-tertiary); border-radius: 3px; overflow: hidden; }
+.type-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.heatmap-grid { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
+.heatmap-cell { aspect-ratio: 1; background: var(--bg-tertiary); border-radius: 2px; }
+.heatmap-cell.l1 { background: var(--accent); opacity: 0.25; }
+.heatmap-cell.l2 { background: var(--accent); opacity: 0.5; }
+.heatmap-cell.l3 { background: var(--accent); opacity: 0.75; }
+.heatmap-cell.l4 { background: var(--accent); opacity: 1; }
+.heatmap-legend { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 10px; font-size: 10px; color: var(--text-muted); }
+.heatmap-legend-cell { width: 10px; height: 10px; border-radius: 2px; background: var(--bg-tertiary); }
+.settings-section { background: var(--bg-secondary); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.settings-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.color-presets { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-bottom: 12px; }
+.color-preset { aspect-ratio: 1; border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; }
+.color-preset:hover { transform: scale(1.1); }
+.color-preset.selected { border-color: var(--text-primary); transform: scale(1.1); }
+.color-picker-row { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.color-picker-row label { font-size: 12px; color: var(--text-secondary); }
+.color-picker-row input[type="color"] { width: 40px; height: 32px; border: none; border-radius: 6px; cursor: pointer; background: none; }
+.type-list { display: flex; flex-direction: column; gap: 8px; }
+.type-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--bg-tertiary); border-radius: 8px; }
+.type-color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.type-label { flex: 1; font-size: 13px; }
+.type-actions { display: flex; gap: 8px; }
+.type-btn { background: none; border: none; cursor: pointer; font-size: 16px; padding: 0 4px; display: flex; align-items: center; justify-content: center; }
+.type-btn.edit { color: var(--text-secondary); }
+.type-btn.edit:hover { color: var(--accent); }
+.type-btn.delete { color: var(--text-muted); }
+.type-btn.delete:hover { color: #ff4a4a; }
+.add-type-btn { width: 100%; background: var(--bg-tertiary); border: 1px dashed var(--border); color: var(--text-secondary); padding: 10px; border-radius: 8px; cursor: pointer; margin-top: 10px; font-size: 13px; }
+.add-type-btn:hover { border-color: var(--accent); color: var(--accent); }
+.export-import { display: flex; gap: 8px; }
+.export-import button { flex: 1; background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-primary); padding: 10px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.export-import button:hover { border-color: var(--accent); }
+.modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 200; padding: 20px; overflow-y: auto; animation: fadeIn 0.2s; }
+.modal.active { display: block; }
+.modal-content { background: var(--bg-secondary); border-radius: 16px; padding: 20px; max-width: 500px; margin: 20px auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.modal-header h3 { font-size: 18px; font-weight: 700; }
+.close-btn { background: none; border: none; color: var(--text-primary); font-size: 24px; cursor: pointer; line-height: 1; padding: 4px 8px; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.form-group input, .form-group textarea, .form-group select { width: 100%; background: var(--bg-primary); border: 1px solid var(--border); color: var(--text-primary); padding: 12px; border-radius: 8px; font-size: 14px; outline: none; font-family: inherit; }
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--accent); }
+.form-group textarea { min-height: 100px; resize: vertical; }
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+.btn-primary { flex: 1; background: var(--accent); color: var(--bg-primary); border: none; padding: 14px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.btn-danger { background: transparent; color: #ff4a4a; border: 1px solid #ff4a4a; padding: 14px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-danger:hover { background: #ff4a4a; color: white; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+.empty-state svg { width: 40px; height: 40px; margin-bottom: 12px; stroke: var(--text-muted); fill: none; stroke-width: 1.5; }
+.empty-state p { font-size: 14px; }
+@media (min-width: 768px) { body { max-width: 480px; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); } .tabs { max-width: 480px; left: 50%; transform: translateX(-50%); } }
+</style>
+</head>
+<body>
+<div class="header">
+<h1>Glow</h1>
+<div class="header-date" id="header-date"></div>
+</div>
+<div class="view active" id="calendar-view">
+<div class="calendar-header">
+<h2 id="calendar-month-year"></h2>
+<div class="calendar-nav">
+<button onclick="changeMonth(-1)">‹</button>
+<button onclick="changeMonth(1)">›</button>
+</div>
+</div>
+<div class="calendar-grid" id="calendar-grid"></div>
+</div>
+<div class="view" id="notes-view">
+<div class="search-bar">
+<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+<input type="text" id="search-input" placeholder="Rechercher..." oninput="renderNotes()">
+</div>
+<div class="filter-chips" id="filter-chips"></div>
+<div class="notes-list" id="notes-list"></div>
+</div>
+<div class="view" id="day-view">
+<div class="day-header">
+<h2 id="day-title">Dashboard</h2>
+<p id="day-subtitle">Vue d'ensemble</p>
+</div>
+<div class="dashboard-summary">
+<div class="summary-card">
+<div class="summary-label">Aujourd'hui</div>
+<div class="summary-value" id="dash-today-count">0</div>
+</div>
+<div class="summary-card">
+<div class="summary-label">Cette semaine</div>
+<div class="summary-value" id="dash-week-count">0</div>
+</div>
+</div>
+<button class="add-entry-btn" onclick="openModal()">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+Ajouter une entrée
+</button>
+<div class="timeline" id="day-entries"></div>
+</div>
+<div class="view" id="stats-view">
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-label">7 jours</div><div class="stat-value" id="stat-week">0</div></div>
+<div class="stat-card"><div class="stat-label">30 jours</div><div class="stat-value" id="stat-month">0</div></div>
+<div class="stat-card"><div class="stat-label">Total</div><div class="stat-value" id="stat-total">0</div></div>
+<div class="stat-card"><div class="stat-label">Jours actifs</div><div class="stat-value" id="stat-active">0</div></div>
+</div>
+<div class="chart-section">
+<div class="chart-title">7 derniers jours<span class="chart-subtitle">Entrées par jour</span></div>
+<div class="bar-chart" id="bar-chart-7d"></div>
+</div>
+<div class="chart-section">
+<div class="chart-title">Répartition<span class="chart-subtitle">Par type d'entrée</span></div>
+<div class="type-bars" id="type-bars"></div>
+</div>
+<div class="chart-section">
+<div class="chart-title">Activité<span class="chart-subtitle">90 derniers jours</span></div>
+<div class="heatmap-grid" id="heatmap"></div>
+<div class="heatmap-legend"><span>Moins</span><div class="heatmap-legend-cell"></div><div class="heatmap-legend-cell l1"></div><div class="heatmap-legend-cell l2"></div><div class="heatmap-legend-cell l3"></div><div class="heatmap-legend-cell l4"></div><span>Plus</span></div>
+</div>
+</div>
+<div class="view" id="settings-view">
+<div class="settings-section">
+<h3>Couleur d'accent</h3>
+<div class="color-presets" id="color-presets"></div>
+<div class="color-picker-row">
+<label>Couleur personnalisée</label>
+<input type="color" id="color-picker" onchange="setAccentColor(this.value)">
+</div>
+</div>
+<div class="settings-section">
+<h3>Types d'entrées</h3>
+<div class="type-list" id="type-list"></div>
+<button class="add-type-btn" onclick="openTypeModal()">+ Ajouter un type</button>
+</div>
+<div class="settings-section">
+<h3>Sauvegarde</h3>
+<div class="export-import">
+<button onclick="exportData()">Exporter JSON</button>
+<button onclick="document.getElementById('import-file').click()">Importer JSON</button>
+<input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+</div>
+</div>
+</div>
+<div class="modal" id="entry-modal">
+<div class="modal-content">
+<div class="modal-header">
+<h3 id="modal-title">Nouvelle entrée</h3>
+<button class="close-btn" onclick="closeModal()">×</button>
+</div>
+<div class="form-group"><label>Type</label><select id="entry-type"></select></div>
+<div class="form-group"><label>Titre</label><input type="text" id="entry-title" placeholder="Ex: Course 5 km"></div>
+<div class="form-group"><label>Détails</label><textarea id="entry-details" placeholder="Durée, distance, ressenti..."></textarea></div>
+<div class="form-group"><label>Date</label><input type="date" id="entry-date"></div>
+<div class="form-group"><label>Heure</label><input type="time" id="entry-time"></div>
+<div class="modal-actions">
+<button class="btn-primary" onclick="saveEntry()">Enregistrer</button>
+<button class="btn-danger" id="delete-btn" onclick="deleteCurrentEntry()" style="display:none">Suppr.</button>
+</div>
+</div>
+</div>
+<div class="modal" id="type-modal">
+<div class="modal-content">
+<div class="modal-header">
+<h3 id="type-modal-title">Nouveau type</h3>
+<button class="close-btn" onclick="closeTypeModal()">×</button>
+</div>
+<div class="form-group"><label>Nom</label><input type="text" id="type-name" placeholder="Ex: Vélo"></div>
+<div class="form-group"><label>Couleur</label><input type="color" id="type-color" value="#00ff88"></div>
+<div class="modal-actions"><button class="btn-primary" onclick="saveType()">Enregistrer</button></div>
+</div>
+</div>
+<div class="tabs">
+<div class="tab active" onclick="switchTab('calendar')">
+<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+<span>Calendrier</span>
+</div>
+<div class="tab" onclick="switchTab('notes')">
+<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+<span>Notes</span>
+</div>
+<div class="tab" onclick="switchTab('day')">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+<span>Dashboard</span>
+</div>
+<div class="tab" onclick="switchTab('stats')">
+<svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+<span>Stats</span>
+</div>
+<div class="tab" onclick="switchTab('settings')">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+<span>Réglages</span>
+</div>
+</div>
+<script>
+const STORAGE_KEY = 'glow_v1';
+const defaultTypes = [
+{ id: 'note', label: 'Note', color: '#ffffff' },
+{ id: 'sport', label: 'Sport', color: '#00ff88' },
+{ id: 'objectif', label: 'Objectif', color: '#4a9eff' },
+{ id: 'idee', label: 'Idée', color: '#ffaa00' }
+];
+const presetColors = ['#00ff88', '#ffffff', '#4a9eff', '#ff4a4a', '#ffaa00', '#aa00ff', '#ff00aa', '#00aaff'];
+let state = { entries: [], types: JSON.parse(JSON.stringify(defaultTypes)), accentColor: '#00ff88', currentDate: new Date(), selectedDate: new Date(), editingId: null, editingTypeId: null, activeFilter: 'all' };
+function loadState() {
+try {
+const saved = localStorage.getItem(STORAGE_KEY);
+if (saved) {
+const parsed = JSON.parse(saved);
+state.entries = parsed.entries || [];
+state.types = parsed.types || JSON.parse(JSON.stringify(defaultTypes));
+state.accentColor = parsed.accentColor || '#00ff88';
+}
+} catch (e) { console.error(e); }
+applyAccent();
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify({ entries: state.entries, types: state.types, accentColor: state.accentColor })); }
+function applyAccent() { document.documentElement.style.setProperty('--accent', state.accentColor); }
+function switchTab(tab) {
+document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+document.getElementById(tab + '-view').classList.add('active');
+event.currentTarget.classList.add('active');
+renderView(tab);
+}
+function renderView(tab) {
+if (tab === 'calendar') renderCalendar();
+if (tab === 'notes') renderNotes();
+if (tab === 'day') renderDay();
+if (tab === 'stats') renderStats();
+if (tab === 'settings') renderSettings();
+}
+function renderCalendar() {
+const year = state.currentDate.getFullYear();
+const month = state.currentDate.getMonth();
+const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+document.getElementById('calendar-month-year').textContent = `${monthNames[month]} ${year}`;
+const grid = document.getElementById('calendar-grid');
+grid.innerHTML = '';
+['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].forEach(d => { const h = document.createElement('div'); h.className = 'calendar-day-header'; h.textContent = d; grid.appendChild(h); });
+const firstDay = new Date(year, month, 1);
+const lastDay = new Date(year, month + 1, 0);
+const startDay = (firstDay.getDay() + 6) % 7;
+const today = new Date();
+for (let i = 0; i < startDay; i++) { const e = document.createElement('div'); e.className = 'calendar-day empty'; grid.appendChild(e); }
+for (let day = 1; day <= lastDay.getDate(); day++) {
+const el = document.createElement('div'); el.className = 'calendar-day';
+const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+const dayEntries = state.entries.filter(e => e.date === dateStr);
+if (today.getDate() === day && today.getMonth() === month && today.getFullYear() === year) el.classList.add('today');
+el.innerHTML = `<span class="day-number">${day}</span>`;
+if (dayEntries.length > 0) {
+const dots = document.createElement('div'); dots.className = 'activity-dots';
+dayEntries.slice(0, 3).forEach(entry => { const type = state.types.find(t => t.id === entry.type); const dot = document.createElement('div'); dot.className = 'activity-dot'; dot.style.background = type ? type.color : 'var(--accent)'; dots.appendChild(dot); });
+el.appendChild(dots);
+}
+el.onclick = () => { state.selectedDate = new Date(year, month, day); switchTab('day'); };
+grid.appendChild(el);
+}
+}
+function changeMonth(delta) { state.currentDate.setMonth(state.currentDate.getMonth() + delta); renderCalendar(); }
+function renderNotes() {
+renderFilterChips();
+const list = document.getElementById('notes-list');
+const searchTerm = (document.getElementById('search-input').value || '').toLowerCase();
+let filtered = state.entries.filter(e => { const matchSearch = !searchTerm || e.title.toLowerCase().includes(searchTerm) || (e.details && e.details.toLowerCase().includes(searchTerm)); const matchFilter = state.activeFilter === 'all' || e.type === state.activeFilter; return matchSearch && matchFilter; });
+filtered.sort((a, b) => { const dateCompare = b.date.localeCompare(a.date); if (dateCompare !== 0) return dateCompare; return (b.time || '').localeCompare(a.time || ''); });
+if (filtered.length === 0) { list.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><p>Aucune note</p></div>`; return; }
+list.innerHTML = filtered.map(entry => { const type = state.types.find(t => t.id === entry.type); return `<div class="note-item" style="border-left-color: ${type ? type.color : 'var(--accent)'}" onclick="openEditModal('${entry.id}')"><div class="note-meta"><span class="note-type" style="color: ${type ? type.color : 'var(--accent)'}">${type ? type.label : 'Entrée'}</span><span class="note-date">${formatDate(entry.date)}${entry.time ? ' · ' + entry.time : ''}</span></div><div class="note-title">${escapeHtml(entry.title)}</div>${entry.details ? `<div class="note-preview">${escapeHtml(entry.details)}</div>` : ''}</div>`; }).join('');
+}
+function renderFilterChips() { const container = document.getElementById('filter-chips'); let html = `<div class="filter-chip ${state.activeFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')">Tous</div>`; state.types.forEach(t => { html += `<div class="filter-chip ${state.activeFilter === t.id ? 'active' : ''}" onclick="setFilter('${t.id}')">${t.label}</div>`; }); container.innerHTML = html; }
+function setFilter(filter) { state.activeFilter = filter; renderNotes(); }
+function renderDay() {
+const dateStr = state.selectedDate.toISOString().split('T')[0];
+const today = new Date().toISOString().split('T')[0];
+const dateObj = new Date(dateStr + 'T00:00:00');
+const dayNames = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+document.getElementById('day-title').textContent = dateStr === today ? "Aujourd'hui" : `${dayNames[dateObj.getDay()]} ${dateObj.getDate()} ${monthNames[dateObj.getMonth()]}`;
+const dayEntries = state.entries.filter(e => e.date === dateStr).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+document.getElementById('day-subtitle').textContent = `${dayEntries.length} entrée${dayEntries.length > 1 ? 's' : ''}`;
+const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+const weekCount = state.entries.filter(e => new Date(e.date) >= weekAgo).length;
+document.getElementById('dash-today-count').textContent = dayEntries.length;
+document.getElementById('dash-week-count').textContent = weekCount;
+const container = document.getElementById('day-entries');
+if (dayEntries.length === 0) { container.innerHTML = `<div class="empty-state"><p>Aucune entrée pour ce jour</p></div>`; return; }
+container.innerHTML = dayEntries.map(entry => { const type = state.types.find(t => t.id === entry.type); const color = type ? type.color : 'var(--accent)'; return `<div class="timeline-item" style="--accent: ${color}" onclick="openEditModal('${entry.id}')"><div class="entry-header"><span class="entry-type" style="color: ${color}">${type ? type.label : 'Entrée'}</span><span class="entry-time">${entry.time || '--:--'}</span></div><div class="entry-title">${escapeHtml(entry.title)}</div>${entry.details ? `<div class="entry-details">${escapeHtml(entry.details)}</div>` : ''}</div>`; }).join('');
+}
+function renderStats() {
+const now = new Date(); const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000); const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+document.getElementById('stat-week').textContent = state.entries.filter(e => new Date(e.date) >= weekAgo).length;
+document.getElementById('stat-month').textContent = state.entries.filter(e => new Date(e.date) >= monthAgo).length;
+document.getElementById('stat-total').textContent = state.entries.length;
+document.getElementById('stat-active').textContent = new Set(state.entries.map(e => e.date)).size;
+renderBarChart7d(); renderTypeBars(); renderHeatmap();
+}
+function renderBarChart7d() { const container = document.getElementById('bar-chart-7d'); const now = new Date(); const days = []; const dayLabels = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']; for (let i = 6; i >= 0; i--) { const d = new Date(now); d.setDate(d.getDate() - i); const dateStr = d.toISOString().split('T')[0]; const count = state.entries.filter(e => e.date === dateStr).length; days.push({ label: dayLabels[d.getDay()], count }); } const max = Math.max(...days.map(d => d.count), 1); container.innerHTML = days.map(d => `<div class="bar-col"><div class="bar-value">${d.count}</div><div class="bar" style="height: ${(d.count / max) * 100}%"></div><div class="bar-label">${d.label}</div></div>`).join(''); }
+function renderTypeBars() { const container = document.getElementById('type-bars'); const counts = {}; state.types.forEach(t => counts[t.id] = 0); state.entries.forEach(e => { if (counts[e.type] !== undefined) counts[e.type]++; }); const max = Math.max(...Object.values(counts), 1); const total = state.entries.length || 1; container.innerHTML = state.types.map(t => { const count = counts[t.id]; const pct = (count / max) * 100; const share = Math.round((count / total) * 100); return `<div class="type-bar-row"><div class="type-bar-header"><span class="type-bar-name">${t.label}</span><span class="type-bar-count">${count} · ${share}%</span></div><div class="type-bar-track"><div class="type-bar-fill" style="width: ${pct}%; background: ${t.color}"></div></div></div>`; }).join(''); }
+function renderHeatmap() { const container = document.getElementById('heatmap'); const now = new Date(); container.innerHTML = ''; for (let i = 89; i >= 0; i--) { const d = new Date(now); d.setDate(d.getDate() - i); const dateStr = d.toISOString().split('T')[0]; const count = state.entries.filter(e => e.date === dateStr).length; const cell = document.createElement('div'); cell.className = 'heatmap-cell'; if (count >= 4) cell.classList.add('l4'); else if (count >= 3) cell.classList.add('l3'); else if (count >= 2) cell.classList.add('l2'); else if (count >= 1) cell.classList.add('l1'); container.appendChild(cell); } }
+function renderSettings() {
+const presets = document.getElementById('color-presets'); presets.innerHTML = presetColors.map(c => `<div class="color-preset ${state.accentColor === c ? 'selected' : ''}" style="background: ${c}" onclick="setAccentColor('${c}')"></div>`).join('');
+document.getElementById('color-picker').value = state.accentColor;
+const typeList = document.getElementById('type-list');
+typeList.innerHTML = state.types.map(t => `<div class="type-item"><div class="type-color-dot" style="background: ${t.color}"></div><div class="type-label">${escapeHtml(t.label)}</div><div class="type-actions">${state.types.length > 1 ? `<button class="type-btn edit" onclick="openEditTypeModal('${t.id}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="type-btn delete" onclick="deleteType('${t.id}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}</div></div>`).join('');
+const select = document.getElementById('entry-type'); select.innerHTML = state.types.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+}
+function setAccentColor(color) { state.accentColor = color; applyAccent(); saveState(); renderSettings(); }
+function openTypeModal() { state.editingTypeId = null; document.getElementById('type-modal-title').textContent = 'Nouveau type'; document.getElementById('type-name').value = ''; document.getElementById('type-color').value = '#00ff88'; document.getElementById('type-modal').classList.add('active'); }
+function openEditTypeModal(id) { const type = state.types.find(t => t.id === id); if (!type) return; state.editingTypeId = id; document.getElementById('type-modal-title').textContent = 'Modifier le type'; document.getElementById('type-name').value = type.label; document.getElementById('type-color').value = type.color; document.getElementById('type-modal').classList.add('active'); }
+function closeTypeModal() { document.getElementById('type-modal').classList.remove('active'); }
+function saveType() { const name = document.getElementById('type-name').value.trim(); const color = document.getElementById('type-color').value; if (!name) return; if (state.editingTypeId) { const idx = state.types.findIndex(t => t.id === state.editingTypeId); if (idx !== -1) { state.types[idx].label = name; state.types[idx].color = color; } } else { state.types.push({ id: 'type_' + Date.now(), label: name, color }); } saveState(); closeTypeModal(); renderSettings(); }
+function deleteType(id) { if (state.types.length <= 1) return; state.types = state.types.filter(t => t.id !== id); saveState(); renderSettings(); }
+function openModal() { state.editingId = null; document.getElementById('modal-title').textContent = 'Nouvelle entrée'; document.getElementById('delete-btn').style.display = 'none'; document.getElementById('entry-title').value = ''; document.getElementById('entry-details').value = ''; document.getElementById('entry-date').value = state.selectedDate.toISOString().split('T')[0]; document.getElementById('entry-time').value = new Date().toTimeString().slice(0, 5); document.getElementById('entry-type').value = state.types[0].id; document.getElementById('entry-modal').classList.add('active'); }
+function openEditModal(id) { const entry = state.entries.find(e => e.id === id); if (!entry) return; state.editingId = id; document.getElementById('modal-title').textContent = "Modifier l'entrée"; document.getElementById('delete-btn').style.display = 'block'; document.getElementById('entry-type').value = entry.type; document.getElementById('entry-title').value = entry.title; document.getElementById('entry-details').value = entry.details || ''; document.getElementById('entry-date').value = entry.date; document.getElementById('entry-time').value = entry.time || ''; document.getElementById('entry-modal').classList.add('active'); }
+function closeModal() { document.getElementById('entry-modal').classList.remove('active'); }
+function saveEntry() { const type = document.getElementById('entry-type').value; const title = document.getElementById('entry-title').value.trim(); const details = document.getElementById('entry-details').value.trim(); const date = document.getElementById('entry-date').value; const time = document.getElementById('entry-time').value; if (!title || !date) { alert('Titre et date requis'); return; } if (state.editingId) { const idx = state.entries.findIndex(e => e.id === state.editingId); if (idx !== -1) state.entries[idx] = { ...state.entries[idx], type, title, details, date, time }; } else { state.entries.push({ id: 'entry_' + Date.now(), type, title, details, date, time }); } saveState(); closeModal(); renderView(getCurrentTab()); }
+function deleteCurrentEntry() { if (!state.editingId) return; if (!confirm('Supprimer cette entrée ?')) return; state.entries = state.entries.filter(e => e.id !== state.editingId); saveState(); closeModal(); renderView(getCurrentTab()); }
+function getCurrentTab() { const tabs = ['calendar', 'notes', 'day', 'stats', 'settings']; for (let i = 0; i < document.querySelectorAll('.tab').length; i++) { if (document.querySelectorAll('.tab')[i].classList.contains('active')) return tabs[i]; } return 'calendar'; }
+function exportData() { const data = JSON.stringify({ entries: state.entries, types: state.types, accentColor: state.accentColor, exportDate: new Date().toISOString(), version: '1.2' }, null, 2); const blob = new Blob([data], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `glow_backup_${new Date().toISOString().split('T')[0]}.json`; a.click(); URL.revokeObjectURL(url); }
+function importData(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { const data = JSON.parse(e.target.result); if (data.entries && data.types) { if (!confirm('Cela remplacera toutes tes données actuelles. Continuer ?')) return; state.entries = data.entries; state.types = data.types; state.accentColor = data.accentColor || '#00ff88'; applyAccent(); saveState(); alert('Données importées'); renderView(getCurrentTab()); } else { alert('Format invalide'); } } catch (err) { alert('Erreur: ' + err.message); } }; reader.readAsText(file); event.target.value = ''; }
+function formatDate(dateStr) { const d = new Date(dateStr + 'T00:00:00'); const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']; const monthNames = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc']; return `${dayNames[d.getDay()]} ${d.getDate()} ${monthNames[d.getMonth()]}`; }
+function escapeHtml(str) { if (!str) return ''; return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function updateHeaderDate() { const d = new Date(); const dayNames = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']; const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']; document.getElementById('header-date').textContent = `${dayNames[d.getDay()]} ${d.getDate()} ${monthNames[d.getMonth()]}`; }
+loadState(); updateHeaderDate(); renderCalendar();
+</script>
+</body>
+</html>
